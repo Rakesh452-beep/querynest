@@ -9,12 +9,11 @@ console.log('AI API KEY LOADED:', Boolean(process.env.AI_API_KEY))
 const express = require('express')
 const cors = require('cors')
 const connectDB = require('./config/db')
-const authRoutes = require('./routes/authRoutes')
 const questionRoutes = require('./routes/questionRoutes')
 
 const app = express()
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }))
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }))
 app.use(express.json())
 
 const PORT = process.env.PORT || 5000
@@ -32,7 +31,6 @@ app.get('/api/health', (req, res) => {
   })
 })
 
-app.use('/api/auth', authRoutes)
 app.use('/api/questions', questionRoutes)
 
 app.use((req, res) => {

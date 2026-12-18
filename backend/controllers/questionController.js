@@ -26,7 +26,7 @@ const saveAutoAnswer = async (question, { followUp = '' } = {}) => {
   })
 
   if (followUp) {
-    question.conversation.push({ role: 'user', content: followUp, source: 'student' })
+    question.conversation.push({ role: 'user', content: followUp, source: 'community' })
   }
   question.conversation.push({ role: 'assistant', content: generated.answer, source: 'ai' })
   question.autoAnswerStatus = generated.needsClarification ? 'needs-clarification' : 'generated'
@@ -46,7 +46,6 @@ const createQuestion = async (req, res) => {
       title,
       description,
       subject,
-      askedBy: req.user._id,
       conversation: [],
     })
     try {
@@ -57,8 +56,7 @@ const createQuestion = async (req, res) => {
       question.autoAnswerError = error.message || 'AI generation failed'
       await question.save()
     }
-    const populated = await question.populate('askedBy', 'name role')
-    res.status(201).json(populated)
+    res.status(201).json(question)
   } catch (error) {
     res.status(500).json({ message: error.message })
   }
@@ -68,11 +66,6 @@ const generateAutoAnswer = async (req, res) => {
   try {
     const question = await Question.findById(req.params.id)
     if (!question) return res.status(404).json({ message: 'Question not found' })
-    const isOwner = question.askedBy.toString() === req.user._id.toString()
-    const isFaculty = req.user.role === 'faculty'
-    if (!isOwner && !isFaculty) {
-      return res.status(403).json({ message: 'Not allowed to generate answer for this question' })
-    }
     const followUp = typeof req.body?.followUp === 'string' ? req.body.followUp.trim() : ''
     await saveAutoAnswer(question, { followUp })
     const answer = await Answer.findOne({ question: question._id, source: 'auto' })
@@ -91,11 +84,10 @@ const generateAutoAnswer = async (req, res) => {
   }
 }
 
-const buildQuestionFilter = (query, userId) => {
+const buildQuestionFilter = (query) => {
   const filter = {}
   if (query.status) filter.status = query.status
   if (query.subject) filter.subject = new RegExp(query.subject, 'i')
-  if (query.mine === 'true' && userId) filter.askedBy = userId
   if (query.q) {
     const rx = new RegExp(query.q, 'i')
     filter.$or = [{ title: rx }, { description: rx }, { subject: rx }]
@@ -105,21 +97,8 @@ const buildQuestionFilter = (query, userId) => {
 
 const getQuestions = async (req, res) => {
   try {
-    const filter = buildQuestionFilter(req.query, req.user?._id)
+    const filter = buildQuestionFilter(req.query)
     const questions = await Question.find(filter)
-      .populate('askedBy', 'name role')
-      .sort({ createdAt: -1 })
-    res.json(questions)
-  } catch (error) {
-    res.status(500).json({ message: error.message })
-  }
-}
-
-const getMyQuestions = async (req, res) => {
-  try {
-    const filter = buildQuestionFilter({ ...req.query, mine: 'true' }, req.user._id)
-    const questions = await Question.find(filter)
-      .populate('askedBy', 'name role')
       .sort({ createdAt: -1 })
     res.json(questions)
   } catch (error) {
@@ -129,10 +108,9 @@ const getMyQuestions = async (req, res) => {
 
 const getQuestionById = async (req, res) => {
   try {
-    const question = await Question.findById(req.params.id).populate('askedBy', 'name role')
+    const question = await Question.findById(req.params.id)
     if (!question) return res.status(404).json({ message: 'Question not found' })
     const answers = await Answer.find({ question: question._id })
-      .populate('answeredBy', 'name role')
       .sort({ createdAt: 1 })
     res.json({ question, answers })
   } catch (error) {
@@ -144,9 +122,6 @@ const resolveQuestion = async (req, res) => {
   try {
     const question = await Question.findById(req.params.id)
     if (!question) return res.status(404).json({ message: 'Question not found' })
-    if (question.askedBy.toString() !== req.user._id.toString() && req.user.role !== 'faculty') {
-      return res.status(403).json({ message: 'Not allowed to resolve this question' })
-    }
     question.status = 'resolved'
     await question.save()
     res.json(question)
@@ -159,9 +134,6 @@ const deleteQuestion = async (req, res) => {
   try {
     const question = await Question.findById(req.params.id)
     if (!question) return res.status(404).json({ message: 'Question not found' })
-    if (question.askedBy.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: 'Not allowed to delete this question' })
-    }
     await Answer.deleteMany({ question: question._id })
     await question.deleteOne()
     res.json({ message: 'Question deleted' })
@@ -174,9 +146,6 @@ const updateQuestion = async (req, res) => {
   try {
     const question = await Question.findById(req.params.id)
     if (!question) return res.status(404).json({ message: 'Question not found' })
-    if (question.askedBy.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: 'Not allowed to edit this question' })
-    }
     const { title, description, subject } = req.body
     const original = { title: question.title, description: question.description, subject: question.subject }
     if (title) question.title = title
@@ -195,11 +164,10 @@ const updateQuestion = async (req, res) => {
         await question.save()
       }
     }
-    const populated = await question.populate('askedBy', 'name role')
-    res.json(populated)
+    res.json(question)
   } catch (error) {
     res.status(500).json({ message: error.message })
   }
 }
 
-module.exports = { createQuestion, generateAutoAnswer, getQuestions, getMyQuestions, getQuestionById, resolveQuestion, deleteQuestion, updateQuestion }
+module.exports = { createQuestion, generateAutoAnswer, getQuestions, getQuestionById, resolveQuestion, deleteQuestion, updateQuestion }

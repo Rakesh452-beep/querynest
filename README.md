@@ -4,7 +4,7 @@
 
 ## 1. Features and Functionality
 
-- **User Authentication:** Login and registration interface for users.
+- **Anonymous Access:** Browse and contribute without creating an account.
 - **Question Management:** A dedicated space to explore and manage questions.
 - **Doubt Solving:** Helps students find answers and understand concepts.
 - **AI-Powered Assistance:** AI-based support for answering and explaining doubts.
@@ -120,7 +120,6 @@ Create a `.env` file inside the backend directory.
 
 ```env
 MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
 CLIENT_ORIGIN=http://localhost:5173
 AI_API_KEY=your_ai_api_key
 ```
@@ -172,7 +171,7 @@ Set the following service environment variables in Render:
 - **querynest-api:** `MONGO_URI`, `CLIENT_ORIGIN` (the deployed frontend URL), and `AI_API_KEY`.
 - **querynest-web:** `VITE_API_URL` (the deployed backend URL followed by `/api`, for example `https://querynest-api.onrender.com/api`).
 
-Render generates `JWT_SECRET` from the Blueprint configuration. Redeploy after setting the environment variables.
+Redeploy after setting the environment variables.
 
 ## 7. Screenshots and Demonstration
 
@@ -184,8 +183,8 @@ _Add a screenshot of the QueryNest home page._
 ### Questions Page
 _Add a screenshot of the questions section._
 
-### Login Page
-_Add a screenshot of the login interface._
+### Ask a Question
+_Add a screenshot of the anonymous question form._
 
 ### Project Demonstration
 

@@ -136,7 +136,7 @@ function AiAnswerContent({ body }) {
   )
 }
 
-function QuestionsPage({ user, intent, onRequireAuth }) {
+function QuestionsPage({ intent }) {
   const [questions, setQuestions] = useState([])
   const [selected, setSelected] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -149,7 +149,6 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
-  const [mineOnly, setMineOnly] = useState(false)
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState(emptyForm)
   const [generating, setGenerating] = useState(false)
@@ -167,7 +166,7 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
       const params = {}
       if (filter !== 'all') params.status = filter
       if (search.trim()) params.q = search.trim()
-      const data = mineOnly && user ? await api.myQuestions(params) : await api.listQuestions(params)
+      const data = await api.listQuestions(params)
       setQuestions(data)
     } catch (err) {
       setError(err.message)
@@ -189,7 +188,7 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
     }
   }
 
-  useEffect(() => { loadQuestions() }, [filter, mineOnly, search]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadQuestions() }, [filter, search]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (intent === 'ask' && askRef.current) {
@@ -201,7 +200,6 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
 
   const handleAsk = async (e) => {
     e.preventDefault()
-    if (!user) return onRequireAuth()
     setError('')
     setGenerating(true)
     try {
@@ -218,7 +216,6 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
   }
 
   const handleGenerateAnswer = async (id, followUpText = '') => {
-    if (!user) return onRequireAuth()
     setError('')
     setGenerating(true)
     try {
@@ -243,7 +240,6 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
 
   const handleAnswer = async (e) => {
     e.preventDefault()
-    if (!user) return onRequireAuth()
     if (!detail) return
     setError('')
     try {
@@ -311,9 +307,8 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
     setSearch(searchInput)
   }
 
-  const isOwner = user && detail && user._id === detail.question.askedBy?._id
   const autoAnswer = detail?.answers?.find((a) => a.source === 'auto')
-  const facultyAnswers = detail?.answers?.filter((a) => a.source !== 'auto') || []
+  const communityAnswers = detail?.answers?.filter((a) => a.source !== 'auto') || []
 
   return (
     <main className="page questions-page">
@@ -324,8 +319,9 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
           <p className="muted">
             {intent === 'ask'
               ? 'Ask your doubt and get a clear, AI-powered explanation right below it.'
-              : 'Browse doubts, get AI explanations, and learn from faculty answers.'}
+              : 'Browse doubts, get AI explanations, and learn from community answers.'}
           </p>
+          <p className="muted small">Posts are anonymous. Anyone can edit, resolve, or delete community content.</p>
         </div>
         <div className="filter-row">
           <form className="search-form" onSubmit={onSearchSubmit}>
@@ -338,12 +334,6 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
             <option value="open">Open</option>
             <option value="resolved">Resolved</option>
           </select>
-          {user && (
-            <label className="check-label">
-              <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
-              My questions
-            </label>
-          )}
         </div>
       </div>
 
@@ -354,17 +344,16 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
       <div className="questions-layout">
         <section className={`panel ask-panel ${intent === 'ask' ? 'highlight' : ''}`} ref={askRef}>
           <h3>Post a question</h3>
-          {!user && <p className="muted small">You need to <button className="link-btn" onClick={onRequireAuth}>log in</button> to post.</p>}
           <form className="form" onSubmit={handleAsk}>
             <label>Title<input name="title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required placeholder="e.g. Explain normalization in DBMS" /></label>
             <label>Subject<input name="subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required placeholder="e.g. DBMS" /></label>
             <label>Description<textarea name="description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required rows={4} placeholder="Describe your doubt in detail..." /></label>
-            <button className="primary-btn" type="submit" disabled={!user || generating}>{generating ? 'Posting…' : 'Post Question'}</button>
+            <button className="primary-btn" type="submit" disabled={generating}>{generating ? 'Posting…' : 'Post Question'}</button>
           </form>
         </section>
 
         <section className="panel">
-          <h3>{mineOnly ? 'My questions' : 'Recent questions'}</h3>
+          <h3>Recent questions</h3>
           {loading ? <p className="muted">Loading questions...</p> : questions.length === 0 ? <p className="muted">No questions found. Try a different search or be the first to ask.</p> : (
             <ul className="question-list">
               {questions.map((q) => (
@@ -374,7 +363,7 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
                     <span className="subject-tag">{q.subject}</span>
                   </div>
                   <h4>{q.title}</h4>
-                  <p className="muted small">by {q.askedBy?.name || 'Unknown'} · {new Date(q.createdAt).toLocaleDateString()}</p>
+                  <p className="muted small">by Anonymous · {new Date(q.createdAt).toLocaleDateString()}</p>
                 </li>
               ))}
             </ul>
@@ -393,7 +382,7 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
               {!editing ? (
                 <>
                   <h2 className="detail-title">{detail.question.title}</h2>
-                  <p className="muted small">Asked by {detail.question.askedBy?.name || 'Unknown'} · {new Date(detail.question.createdAt).toLocaleString()}</p>
+                  <p className="muted small">Asked anonymously · {new Date(detail.question.createdAt).toLocaleString()}</p>
                   <p className="detail-body">{detail.question.description}</p>
                 </>
               ) : (
@@ -409,18 +398,18 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
               )}
 
               <div className="action-row">
-                {user && (isOwner || user.role === 'faculty') && detail.question.status === 'open' && (
+                {detail.question.status === 'open' && (
                   <button className="secondary-btn" onClick={() => handleResolve(detail.question._id)}>Mark as resolved</button>
                 )}
-                {isOwner && !editing && <button className="secondary-btn" onClick={() => setEditing(true)}>Edit</button>}
-                {isOwner && <button className="danger-btn" onClick={() => handleDeleteQuestion(detail.question._id)}>Delete</button>}
+                {!editing && <button className="secondary-btn" onClick={() => setEditing(true)}>Edit</button>}
+                <button className="danger-btn" onClick={() => handleDeleteQuestion(detail.question._id)}>Delete</button>
               </div>
 
               <div className="ai-panel">
                 <div className="ai-panel-head">
                   <div>
                     <p className="ai-kicker">QueryNest AI Tutor</p>
-                    <p className="muted small">Personalized explanation for this question</p>
+                    <p className="muted small">AI explanation for this question</p>
                   </div>
                   <span className={`ai-status ${autoAnswer ? 'ready' : detail.question.autoAnswerStatus === 'failed' ? 'failed' : 'pending'}`}>
                     {autoAnswer ? 'Answer ready' : detail.question.autoAnswerStatus === 'failed' ? 'Needs setup' : 'Waiting'}
@@ -440,11 +429,9 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
                     {detail.question.autoAnswerError && (
                       <p className="ai-error-detail">Reason: {detail.question.autoAnswerError}</p>
                     )}
-                    {user && isOwner && (
-                      <button className="primary-btn ai-generate-btn" onClick={() => handleGenerateAnswer(detail.question._id)} disabled={generating}>
-                        {generating ? 'Generating…' : 'Generate AI answer'}
-                      </button>
-                    )}
+                    <button className="primary-btn ai-generate-btn" onClick={() => handleGenerateAnswer(detail.question._id)} disabled={generating}>
+                      {generating ? 'Generating…' : 'Generate AI answer'}
+                    </button>
                   </div>
                 ) : (
                   <div className="ai-panel-body">
@@ -461,34 +448,30 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
                   </div>
                 )}
 
-                {user && isOwner && (
-                  <form className="form followup-form ai-followup" onSubmit={handleFollowUp}>
-                    <label>Ask a follow-up
-                      <textarea value={followUp} onChange={(e) => setFollowUp(e.target.value)} rows={3} placeholder="Add missing details or ask a follow-up question..." />
-                    </label>
-                    <div className="ai-followup-actions">
-                      <button className="secondary-btn" type="submit" disabled={generating || !followUp.trim()}>
-                        {generating ? 'Generating…' : 'Send follow-up'}
-                      </button>
-                      <span className="muted small">Follow-ups use this question's conversation history.</span>
-                    </div>
-                  </form>
-                )}
+                <form className="form followup-form ai-followup" onSubmit={handleFollowUp}>
+                  <label>Ask a follow-up
+                    <textarea value={followUp} onChange={(e) => setFollowUp(e.target.value)} rows={3} placeholder="Add missing details or ask a follow-up question..." />
+                  </label>
+                  <div className="ai-followup-actions">
+                    <button className="secondary-btn" type="submit" disabled={generating || !followUp.trim()}>
+                      {generating ? 'Generating…' : 'Send follow-up'}
+                    </button>
+                    <span className="muted small">Follow-ups use this question's conversation history.</span>
+                  </div>
+                </form>
               </div>
 
-              <h4 className="answers-heading">Faculty answers ({facultyAnswers.length})</h4>
-              {facultyAnswers.length === 0 ? <p className="muted">No faculty answers yet. {user?.role === 'faculty' ? 'Be the first to help.' : 'A faculty member can add an answer here.'}</p> : (
+              <h4 className="answers-heading">Community answers ({communityAnswers.length})</h4>
+              {communityAnswers.length === 0 ? <p className="muted">No community answers yet. Be the first to help.</p> : (
                 <ul className="answer-list">
-                  {facultyAnswers.map((a) => (
+                  {communityAnswers.map((a) => (
                     <li key={a._id} className="answer-item">
                       <div className="answer-top">
                         <p className="answer-meta">
-                          <strong>{a.answeredBy?.name || 'Faculty'}</strong>{' '}
-                          <span className="muted small">· {a.answeredBy?.role} · {new Date(a.createdAt).toLocaleString()}</span>
+                          <strong>Community member</strong>{' '}
+                          <span className="muted small">· {new Date(a.createdAt).toLocaleString()}</span>
                         </p>
-                        {user && a.answeredBy?._id === user._id && (
-                          <button className="link-btn danger-link" onClick={() => handleDeleteAnswer(a._id)}>Delete</button>
-                        )}
+                        <button className="link-btn danger-link" onClick={() => handleDeleteAnswer(a._id)}>Delete</button>
                       </div>
                       {a.body.split('\n').map((line, index) => line.trim() ? <p key={index}>{line}</p> : <div key={index} className="answer-spacer" />)}
                     </li>
@@ -496,14 +479,12 @@ function QuestionsPage({ user, intent, onRequireAuth }) {
                 </ul>
               )}
 
-              {user?.role === 'faculty' && detail.question.status === 'open' && (
+              {detail.question.status === 'open' && (
                 <form className="form answer-form" onSubmit={handleAnswer}>
                   <label>Your answer<textarea value={answer} onChange={(e) => setAnswer(e.target.value)} required rows={4} placeholder="Write a clear explanation..." /></label>
                   <button className="primary-btn" type="submit">Post Answer</button>
                 </form>
               )}
-              {user?.role === 'student' && <p className="muted small">AI Tutor answer appears above. Faculty may add a separate answer below.</p>}
-              {!user && <p className="muted small"><button className="link-btn" onClick={onRequireAuth}>Log in</button> to ask questions and follow answers.</p>}
             </div>
           )}
         </section>

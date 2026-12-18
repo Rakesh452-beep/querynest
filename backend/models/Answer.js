@@ -3,9 +3,8 @@
 const answerSchema = new mongoose.Schema(
   {
     question: { type: mongoose.Schema.Types.ObjectId, ref: 'Question', required: true },
-    answeredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     body: { type: String, required: true, trim: true },
-    source: { type: String, enum: ['faculty', 'auto'], default: 'faculty' },
+    source: { type: String, enum: ['community', 'faculty', 'auto'], default: 'community' },
     needsClarification: { type: Boolean, default: false },
   },
   { timestamps: true }
