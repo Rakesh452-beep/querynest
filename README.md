@@ -163,7 +163,18 @@ The frontend communicates with the backend through API requests.
 
 *Note: Ensure the commands match the scripts defined in the project's package.json files.*
 
-## 6. Screenshots and Demonstration
+## 6. Deploying to Render
+
+Create a Render Blueprint from this repository and use the included `render.yaml`. The static frontend service builds from the repository root and publishes `frontend/dist`; do not set its Root Directory to `dist` or `frontend`. The build creates `frontend/dist` during deployment.
+
+Set the following service environment variables in Render:
+
+- **querynest-api:** `MONGO_URI`, `CLIENT_ORIGIN` (the deployed frontend URL), and `AI_API_KEY`.
+- **querynest-web:** `VITE_API_URL` (the deployed backend URL followed by `/api`, for example `https://querynest-api.onrender.com/api`).
+
+Render generates `JWT_SECRET` from the Blueprint configuration. Redeploy after setting the environment variables.
+
+## 7. Screenshots and Demonstration
 
 Screenshots of the application can be added here to demonstrate the user interface and functionality.
 
@@ -182,7 +193,7 @@ Live Project: Add your deployed application URL here.
 
 GitHub Repository: https://github.com/ChaitanyaKrishna4658/QueryNest-Doubt-solving-space
 
-## 7. AI Development Experience – Code0
+## 8. AI Development Experience – Code0
 
 During the development of QueryNest, Code0 was used as an AI development assistant to support the development process, improve productivity, and help solve technical challenges.
 
@@ -214,7 +225,7 @@ It improved my understanding of:
 
 **My key takeaway:** AI tools can accelerate software development, but understanding the code, validating suggestions, and testing the application are still essential.
 
-## 8. Future Enhancements
+## 9. Future Enhancements
 
 - Improved AI-powered doubt-solving capabilities.
 - Student discussion and collaboration features.
@@ -223,7 +234,7 @@ It improved my understanding of:
 - Upvoting and bookmarking useful answers.
 - Improved authentication and security.
 
-## 9. Conclusion
+## 10. Conclusion
 
 QueryNest aims to make learning easier by providing students with a centralized platform to ask questions and find solutions.
 
