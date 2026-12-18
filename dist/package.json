@@ -1,0 +1,10 @@
+{
+  "name": "querynest-render-build-shim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build shim for Render when Root Directory is set to dist. Builds ../frontend and publishes into ./dist.",
+  "scripts": {
+    "build": "node build.js",
+    "npm": "node build.js"
+  }
+}

@@ -3,5 +3,8 @@
 .env.*
 !.env.example
 dist/
+!dist/
+!dist/build.js
+!dist/package.json
 .DS_Store
 *.log
